@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useChatStore } from "@/stores/chatStore";
+import { useSessionStore } from "@/stores/sessionStore";
+import type { SessionSummary } from "@/types/session";
+
+const sessionStore = useSessionStore();
+const chatStore = useChatStore();
+
+const statusText = computed(() => {
+  if (sessionStore.agentStatus === "online") {
+    return "在线";
+  }
+  if (sessionStore.agentStatus === "offline") {
+    return "离线";
+  }
+  return "连接中";
+});
+
+async function createSession() {
+  await sessionStore.createSession();
+}
+
+async function deleteSession(session: SessionSummary, event: MouseEvent) {
+  event.stopPropagation();
+  await sessionStore.deleteSession(session.id);
+  chatStore.clearSession(session.id);
+}
+
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+</script>
+
+<template>
+  <aside class="session-sidebar">
+    <div class="sidebar-header">
+      <div>
+        <h1>Hermes Agent</h1>
+        <span class="agent-status" :class="sessionStore.agentStatus">{{ statusText }}</span>
+      </div>
+      <button
+        class="new-session-button"
+        :disabled="sessionStore.loading || chatStore.globalBusy"
+        @click="createSession"
+      >
+        新对话
+      </button>
+    </div>
+
+    <p v-if="sessionStore.error" class="sidebar-error">{{ sessionStore.error }}</p>
+
+    <nav class="session-list" aria-label="会话列表">
+      <button
+        v-for="session in sessionStore.sessions"
+        :key="session.id"
+        class="session-row"
+        :class="{ active: session.id === sessionStore.currentId }"
+        @click="sessionStore.setCurrent(session.id)"
+      >
+        <span class="session-title">{{ session.title }}</span>
+        <span class="session-meta">
+          {{ formatTime(session.updatedAt) }}
+          <span
+            v-if="chatStore.sendingBySession[session.id]"
+            class="session-live"
+            aria-label="回复中"
+          />
+        </span>
+        <span class="delete-session" role="button" tabindex="-1" @click="deleteSession(session, $event)">
+          删除
+        </span>
+      </button>
+    </nav>
+  </aside>
+</template>

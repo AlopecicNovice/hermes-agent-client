@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.codex/
+*.log
+codex-output.txt
+codex-session-log.txt
+# Tauri
+src-tauri/target/
