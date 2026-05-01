@@ -185,6 +185,26 @@ textarea:disabled {
   font-size: 12px;
 }
 
+.sidebar-footer {
+  padding: 10px 12px 14px;
+  border-top: 1px solid #dedbd2;
+}
+
+.debug-toggle-button {
+  width: 100%;
+  height: 34px;
+  border: 1px solid #cfc8bb;
+  border-radius: 7px;
+  background: #fbfaf6;
+  color: #30312d;
+  font-weight: 650;
+}
+
+.debug-toggle-button:hover {
+  border-color: #bfb7a8;
+  background: #fffefa;
+}
+
 .chat-panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;

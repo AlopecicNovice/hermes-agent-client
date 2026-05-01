@@ -1,3 +1,4 @@
+use chrono::Utc;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
@@ -10,6 +11,7 @@ pub const ACP_REPLY_CHUNK: &str = "acp:reply_chunk";
 pub const ACP_REPLY_DONE: &str = "acp:reply_done";
 pub const ACP_ERROR: &str = "acp:error";
 pub const ACP_CONNECTED: &str = "acp:connected";
+pub const ACP_DEBUG: &str = "acp:debug";
 pub const SESSION_UPDATED: &str = "session:updated";
 
 #[derive(Debug, Clone, Serialize)]
@@ -47,6 +49,16 @@ pub struct ConnectedPayload {
 #[serde(rename_all = "camelCase")]
 pub struct SessionUpdatedPayload {
     pub session: SessionSummary,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebugPayload {
+    pub timestamp: String,
+    pub level: String,
+    pub category: String,
+    pub message: String,
+    pub detail: Option<String>,
 }
 
 pub fn emit_reply_start(
@@ -139,9 +151,19 @@ pub fn emit_connected(app: &AppHandle, status: &str) -> Result<(), tauri::Error>
     )
 }
 
-pub fn emit_session_updated(
-    app: &AppHandle,
-    session: SessionSummary,
-) -> Result<(), tauri::Error> {
+pub fn emit_session_updated(app: &AppHandle, session: SessionSummary) -> Result<(), tauri::Error> {
     app.emit(SESSION_UPDATED, SessionUpdatedPayload { session })
+}
+
+pub fn emit_debug(app: &AppHandle, level: &str, category: &str, message: &str) {
+    let _ = app.emit(
+        ACP_DEBUG,
+        DebugPayload {
+            timestamp: Utc::now().to_rfc3339(),
+            level: level.to_string(),
+            category: category.to_string(),
+            message: message.to_string(),
+            detail: None,
+        },
+    );
 }

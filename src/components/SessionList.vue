@@ -6,6 +6,9 @@ import type { SessionSummary } from "@/types/session";
 
 const sessionStore = useSessionStore();
 const chatStore = useChatStore();
+const emit = defineEmits<{
+  openDebug: [];
+}>();
 
 const statusText = computed(() => {
   if (sessionStore.agentStatus === "online") {
@@ -77,5 +80,11 @@ function formatTime(value: string) {
         </span>
       </button>
     </nav>
+
+    <div class="sidebar-footer">
+      <button class="debug-toggle-button" type="button" @click="emit('openDebug')">
+        🔍 Debug
+      </button>
+    </div>
   </aside>
 </template>

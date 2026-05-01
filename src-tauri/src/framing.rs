@@ -11,9 +11,19 @@ pub type RequestId = u64;
 
 #[derive(Debug)]
 pub enum LineType {
-    Notification { method: String, params: Value },
-    Response { id: RequestId, result: Value },
-    Error { id: RequestId, code: i64, message: String },
+    Notification {
+        method: String,
+        params: Value,
+    },
+    Response {
+        id: RequestId,
+        result: Value,
+    },
+    Error {
+        id: RequestId,
+        code: i64,
+        message: String,
+    },
     Invalid(String),
 }
 
@@ -43,7 +53,10 @@ pub fn classify_line(line: &str) -> LineType {
     let id = value.get("id").and_then(Value::as_u64).unwrap_or_default();
 
     if let Some(error) = value.get("error") {
-        let code = error.get("code").and_then(Value::as_i64).unwrap_or_default();
+        let code = error
+            .get("code")
+            .and_then(Value::as_i64)
+            .unwrap_or_default();
         let message = error
             .get("message")
             .and_then(Value::as_str)
@@ -67,9 +80,13 @@ pub fn parse_notification(method: &str, params: &Value) -> Option<AcpNotificatio
         return None;
     }
 
-    let notification = params.get("notification")?;
-    let notification_type = notification.get("type").and_then(Value::as_str)?;
-    let text = extract_text(notification.get("content").unwrap_or(&Value::Null));
+    let update = params.get("update")?;
+    let notification_type = update.get("sessionUpdate").and_then(Value::as_str)?;
+    let content = update.get("content").unwrap_or(&Value::Null);
+    let text = match content {
+        Value::Object(_) => extract_text(&Value::Array(vec![content.clone()])),
+        _ => extract_text(content),
+    };
 
     match notification_type {
         "agent_thought_chunk" => Some(AcpNotification::Thought { text }),
@@ -92,10 +109,7 @@ fn extract_text(content: &Value) -> String {
     }
 }
 
-pub async fn read_line_timeout<R>(
-    reader: &mut R,
-    timeout: Duration,
-) -> Result<String, AppError>
+pub async fn read_line_timeout<R>(reader: &mut R, timeout: Duration) -> Result<String, AppError>
 where
     R: AsyncBufRead + Unpin,
 {

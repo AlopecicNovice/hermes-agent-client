@@ -1,6 +1,7 @@
 import { computed, reactive } from "vue";
 import { defineStore } from "pinia";
 import { invoke } from "@tauri-apps/api/core";
+import { useDebugStore } from "@/stores/debugStore";
 import type {
   ErrorPayload,
   Message,
@@ -9,6 +10,7 @@ import type {
 } from "@/types/message";
 
 export const useChatStore = defineStore("chat", () => {
+  const debugStore = useDebugStore();
   const messagesBySession = reactive<Record<string, Message[]>>({});
   const sendingBySession = reactive<Record<string, boolean>>({});
   const thinkingBySession = reactive<Record<string, boolean>>({});
@@ -19,8 +21,13 @@ export const useChatStore = defineStore("chat", () => {
   );
 
   async function loadMessages(sessionId: string) {
+    debugLog("info", "get_session_messages sending", { sessionId });
     messagesBySession[sessionId] = await invoke<Message[]>("get_session_messages", {
-      args: { sessionId },
+      sessionId,
+    });
+    debugLog("info", "get_session_messages completed", {
+      sessionId,
+      count: messagesBySession[sessionId].length,
     });
   }
 
@@ -35,8 +42,10 @@ export const useChatStore = defineStore("chat", () => {
     sendingBySession[sessionId] = true;
     thinkingBySession[sessionId] = true;
 
-    messagesBySession[sessionId].push({
-      id: crypto.randomUUID(),
+    const userId = crypto.randomUUID();
+    const assistantId = crypto.randomUUID();
+    const userMessage: Message = {
+      id: userId,
       sessionId,
       role: "user",
       content: trimmed,
@@ -45,16 +54,33 @@ export const useChatStore = defineStore("chat", () => {
       error: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+    };
+    messagesBySession[sessionId].push(userMessage);
 
     try {
-      await invoke("send_message", { args: { sessionId, content: trimmed } });
+      debugLog("info", "send_message sending", { sessionId, userId, assistantId });
+      await invoke("send_message", {
+        sessionId,
+        content: trimmed,
+        userMsgId: userId,
+        assistantMsgId: assistantId,
+      });
+      debugLog("info", "send_message completed", { sessionId, userId, assistantId });
     } catch (err) {
       const message = String(err);
+      debugLog("error", "send_message failed", { sessionId, error: message });
+      userMessage.status = "error";
+      userMessage.error = friendlyError(message);
+      userMessage.updatedAt = new Date().toISOString();
       errorsBySession[sessionId] = friendlyError(message);
       sendingBySession[sessionId] = false;
       thinkingBySession[sessionId] = false;
+      return;
     }
+
+    await loadMessages(sessionId).catch((err) => {
+      errorsBySession[sessionId] = friendlyError(String(err));
+    });
   }
 
   function onReplyStart(payload: MessageEventPayload) {
@@ -137,6 +163,19 @@ export const useChatStore = defineStore("chat", () => {
 
   function findMessage(sessionId: string, messageId: string) {
     return messagesBySession[sessionId]?.find((message) => message.id === messageId);
+  }
+
+  function debugLog(
+    level: "info" | "warn" | "error",
+    message: string,
+    detail?: unknown,
+  ) {
+    debugStore.addLog({
+      level,
+      category: "invoke",
+      message,
+      detail: detail === undefined ? undefined : JSON.stringify(detail),
+    });
   }
 
   return {

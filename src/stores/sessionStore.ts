@@ -46,7 +46,7 @@ export const useSessionStore = defineStore("sessions", () => {
   }
 
   async function deleteSession(sessionId: string) {
-    await invoke("delete_session", { args: { sessionId } });
+    await invoke("delete_session", { sessionId });
     sessions.value = sessions.value.filter((session) => session.id !== sessionId);
     if (currentId.value === sessionId) {
       currentId.value = sessions.value[0]?.id ?? null;

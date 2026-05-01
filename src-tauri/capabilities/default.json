@@ -1,0 +1,11 @@
+{
+  "identifier": "default",
+  "description": "\u9ed8\u8ba4\u6743\u9650\u914d\u7f6e",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "shell:allow-open"
+  ]
+}

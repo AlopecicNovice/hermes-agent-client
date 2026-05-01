@@ -183,7 +183,7 @@ impl AcpClient {
             .send_request(
                 "initialize",
                 json!({
-                    "protocolVersion": "0.11.0",
+                    "protocolVersion": 1,
                     "clientInfo": {
                         "name": "hermes-agent-desktop",
                         "version": env!("CARGO_PKG_VERSION")
@@ -240,9 +240,9 @@ impl AcpClient {
             .send_request(
                 "session/new",
                 json!({
-                    "protocolVersion": "0.11.0",
+                    "protocolVersion": 1,
                     "cwd": self.wsl_config.cwd.clone(),
-                    "mcpServers": {}
+                    "mcpServers": []
                 }),
             )
             .await?;
@@ -262,7 +262,9 @@ impl AcpClient {
     ) -> Result<
         (
             mpsc::Receiver<AcpNotification>,
-            std::pin::Pin<Box<dyn std::future::Future<Output = Result<PromptResponse, AppError>> + Send>>,
+            std::pin::Pin<
+                Box<dyn std::future::Future<Output = Result<PromptResponse, AppError>> + Send>,
+            >,
         ),
         AppError,
     > {
@@ -284,7 +286,11 @@ impl AcpClient {
             .lock()
             .await
             .insert(session_id.to_string(), notif_tx);
-        self.state.pending_responses.lock().await.insert(id, resp_tx);
+        self.state
+            .pending_responses
+            .lock()
+            .await
+            .insert(id, resp_tx);
 
         let request = build_request(
             "session/prompt",
@@ -317,7 +323,11 @@ impl AcpClient {
         self.connect().await?;
         let id = self.next_request_id();
         let (resp_tx, resp_rx) = tokio::sync::oneshot::channel();
-        self.state.pending_responses.lock().await.insert(id, resp_tx);
+        self.state
+            .pending_responses
+            .lock()
+            .await
+            .insert(id, resp_tx);
 
         let request = build_request(method, params, id);
         if let Err(error) = self.write_line(&request).await {
@@ -438,7 +448,9 @@ fn spawn_stderr_drain(stderr: ChildStderr) -> JoinHandle<()> {
 }
 
 fn optional_env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.trim().is_empty())
+    std::env::var(name)
+        .ok()
+        .filter(|value| !value.trim().is_empty())
 }
 
 fn read_i64(value: &Value, names: &[&str]) -> Option<i64> {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import ChatView from "@/components/ChatView.vue";
+import DebugPanel from "@/components/DebugPanel.vue";
 import SessionList from "@/components/SessionList.vue";
 import { useHermes } from "@/composables/useHermes";
 import { useChatStore } from "@/stores/chatStore";
@@ -9,6 +10,7 @@ import { useSessionStore } from "@/stores/sessionStore";
 const sessionStore = useSessionStore();
 const chatStore = useChatStore();
 const hermes = useHermes();
+const debugPanelOpen = ref(false);
 
 const currentMessages = computed(() => {
   const sessionId = sessionStore.currentId;
@@ -48,7 +50,7 @@ watch(
 
 <template>
   <main class="app-shell">
-    <SessionList />
+    <SessionList @open-debug="debugPanelOpen = true" />
     <ChatView
       :session="sessionStore.currentSession"
       :messages="currentMessages"
@@ -56,5 +58,6 @@ watch(
       :thinking="currentThinking"
       :error="currentError"
     />
+    <DebugPanel :open="debugPanelOpen" @close="debugPanelOpen = false" />
   </main>
 </template>

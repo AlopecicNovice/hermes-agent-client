@@ -149,10 +149,11 @@ impl SessionManager {
 
     pub async fn insert_user_message(
         &self,
+        id: String,
         session_id: &str,
         content: &str,
     ) -> Result<Message, AppError> {
-        self.insert_message(Uuid::new_v4().to_string(), session_id, "user", content, "done")
+        self.insert_message(id, session_id, "user", content, "done")
             .await
     }
 

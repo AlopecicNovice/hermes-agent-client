@@ -41,12 +41,25 @@ fn main() {
             let app_handle = app.handle().clone();
             let acp = state.acp.clone();
             tauri::async_runtime::spawn(async move {
+                events::emit_debug(&app_handle, "info", "acp", "ACP connect starting");
                 let status = {
                     let mut client = acp.lock().await;
                     match client.ensure_connected().await {
-                        Ok(()) => "online",
+                        Ok(()) => {
+                            events::emit_debug(&app_handle, "info", "acp", "ACP connected");
+                            "online"
+                        }
                         Err(error) => {
-                            tracing::warn!("Hermes ACP startup connection failed: {}", error.to_frontend());
+                            events::emit_debug(
+                                &app_handle,
+                                "error",
+                                "acp",
+                                &format!("ACP connect failed: {}", error.to_frontend()),
+                            );
+                            tracing::warn!(
+                                "Hermes ACP startup connection failed: {}",
+                                error.to_frontend()
+                            );
                             "offline"
                         }
                     }
