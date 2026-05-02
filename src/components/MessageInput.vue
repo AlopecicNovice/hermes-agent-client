@@ -23,7 +23,7 @@ function submit() {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     submit();
   }
@@ -36,7 +36,7 @@ function handleKeydown(event: KeyboardEvent) {
       v-model="content"
       :disabled="disabled"
       rows="3"
-      placeholder="输入消息..."
+      placeholder="输入消息，Enter 发送，Shift+Enter 换行"
       @keydown="handleKeydown"
     />
     <button type="submit" :disabled="!canSend">

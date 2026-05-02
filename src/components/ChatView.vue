@@ -21,11 +21,11 @@ const chatStore = useChatStore();
 <template>
   <section class="chat-panel">
     <header class="chat-header">
-      <div v-if="session">
+      <div v-if="session" class="chat-title-block">
         <h2>{{ session.title }}</h2>
         <span>{{ session.id }}</span>
       </div>
-      <div v-else>
+      <div v-else class="chat-title-block">
         <h2>Hermes Agent</h2>
         <span>本地 ACP 桌面客户端</span>
       </div>

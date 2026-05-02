@@ -11,11 +11,11 @@ const renderedMarkdown = computed(() =>
   marked.parse(props.message.content || "", { async: false }) as string,
 );
 
-const roleLabel = computed(() => (props.message.role === "user" ? "你" : "Hermes"));
+const roleLabel = computed(() => (props.message.role === "user" ? "你" : "H"));
 </script>
 
 <template>
-  <article class="message-item" :class="[message.role, message.status]">
+  <article class="message-item" :class="[message.role, message.status]" :aria-label="`${roleLabel}消息`">
     <div class="message-avatar">{{ roleLabel }}</div>
     <div class="message-body">
       <div v-if="message.role === 'assistant'" class="markdown-body" v-html="renderedMarkdown" />

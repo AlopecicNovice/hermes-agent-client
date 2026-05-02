@@ -31,12 +31,42 @@ async function deleteSession(session: SessionSummary, event: MouseEvent) {
 }
 
 function formatTime(value: string) {
+  const date = new Date(value);
+  const timestamp = date.getTime();
+
+  if (Number.isNaN(timestamp)) {
+    return "";
+  }
+
+  const now = new Date();
+  const diffMs = Math.max(0, now.getTime() - timestamp);
+  const minuteMs = 60 * 1000;
+  const hourMs = 60 * minuteMs;
+
+  if (diffMs < minuteMs) {
+    return "刚刚";
+  }
+
+  if (diffMs < hourMs) {
+    return `${Math.floor(diffMs / minuteMs)}分钟前`;
+  }
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const messageDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayDiff = Math.floor((today.getTime() - messageDay.getTime()) / (24 * hourMs));
+
+  if (dayDiff === 0) {
+    return `${Math.floor(diffMs / hourMs)}小时前`;
+  }
+
+  if (dayDiff === 1) {
+    return "昨天";
+  }
+
   return new Intl.DateTimeFormat("zh-CN", {
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
+  }).format(date);
 }
 </script>
 
@@ -64,6 +94,7 @@ function formatTime(value: string) {
         :key="session.id"
         class="session-row"
         :class="{ active: session.id === sessionStore.currentId }"
+        :title="session.title"
         @click="sessionStore.setCurrent(session.id)"
       >
         <span class="session-title">{{ session.title }}</span>
@@ -75,7 +106,13 @@ function formatTime(value: string) {
             aria-label="回复中"
           />
         </span>
-        <span class="delete-session" role="button" tabindex="-1" @click="deleteSession(session, $event)">
+        <span
+          class="delete-session"
+          role="button"
+          tabindex="-1"
+          :aria-label="`删除会话 ${session.title}`"
+          @click="deleteSession(session, $event)"
+        >
           删除
         </span>
       </button>

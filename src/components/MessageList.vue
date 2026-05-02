@@ -24,7 +24,7 @@ watch(
 </script>
 
 <template>
-  <div ref="scrollEl" class="message-list">
+  <div ref="scrollEl" class="message-list" aria-label="消息列表">
     <div v-if="messages.length === 0" class="conversation-empty">
       <h3>发送一条消息开始</h3>
     </div>
